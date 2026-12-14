@@ -15,6 +15,7 @@ dependencies = ["sqlglot>=25", "duckdb>=1.1", "mcp>=1.2"]
 
 [project.scripts]
 warehouse-mcp = "warehouse_mcp.server:main"
+warehouse-mcp-audit = "warehouse_mcp.audit:main"
 
 [project.urls]
 Repository = "https://github.com/mohammadazam7/warehouse-mcp"

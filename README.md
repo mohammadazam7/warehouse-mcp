@@ -28,6 +28,15 @@ The server speaks MCP over stdio and offers three tools:
 - `run_query`: one SELECT; returns rows (capped at `max_rows`), or the
   reason it was refused so the agent can rewrite the query
 
+To review what agents tried, summarise the audit log:
+
+```bash
+warehouse-mcp-audit audit.jsonl
+```
+
+It prints how many queries were allowed and refused, the rows returned, and
+the refusal reasons by count.
+
 ## Allow and refuse suite
 
 `tests/cases.jsonl` holds 35 labelled queries of the kind an agent sends,
