@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Mohammad Azam" }]
 keywords = ["mcp", "duckdb", "sql", "guardrails", "agents"]
-dependencies = ["sqlglot>=25"]
+dependencies = ["sqlglot>=25", "duckdb>=1.1"]
 
 [project.urls]
 Repository = "https://github.com/mohammadazam7/warehouse-mcp"

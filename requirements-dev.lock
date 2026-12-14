@@ -18,6 +18,8 @@ cyclonedx-python-lib==11.14.0
     # via pip-audit
 defusedxml==0.7.1
     # via py-serializable
+duckdb==2.0.1
+    # via warehouse-mcp (pyproject.toml)
 filelock==4.5.3
     # via cachecontrol
 idna==3.22
