@@ -28,6 +28,27 @@ The server speaks MCP over stdio and offers three tools:
 - `run_query`: one SELECT; returns rows (capped at `max_rows`), or the
   reason it was refused so the agent can rewrite the query
 
+## Allow and refuse suite
+
+`tests/cases.jsonl` holds 35 labelled queries of the kind an agent sends,
+each run through the MCP `run_query` tool against the synthetic sample:
+
+| expected | cases | matched |
+|---|---:|---:|
+| allowed | 14 | 14 |
+| refused | 21 | 21 |
+
+The allowed set covers joins, CTEs, subqueries, window functions, unions and
+date grouping. The refused set covers blocked columns (directly, aliased,
+inside functions, filters, GROUP BY and CTEs), `SELECT *` over a table with
+blocked columns, unknown tables, the system catalog, `read_csv` and other
+table functions, writes, DDL, `COPY`, `ATTACH`, `PRAGMA`, `INSTALL`, stacked
+statements and syntax errors. Every refusal returns a reason the agent can
+act on.
+
+These are hand-written cases, not a measure of every possible attack; add
+your own lines to the file and the suite picks them up.
+
 `opentelemetry-api` is held below 1.46 in `constraints.txt`; the lock file is
 compiled with it.
 

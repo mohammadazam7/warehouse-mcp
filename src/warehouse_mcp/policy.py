@@ -61,11 +61,15 @@ class Policy:
 
         ctes = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE)}
         for table in tree.find_all(exp.Table):
+            if not isinstance(table.this, exp.Identifier):
+                return Decision(False, "table functions (read_csv and similar) are not allowed")
             name = table.name.lower()
-            if name in ctes:
+            schema = table.db.lower()
+            if not schema and name in ctes:
                 continue
-            if name not in self.allowed_tables:
-                return Decision(False, f"table '{table.name}' is not available")
+            if schema not in ("", "main") or name not in self.allowed_tables:
+                shown = f"{table.db}.{table.name}" if table.db else table.name
+                return Decision(False, f"table '{shown}' is not available")
 
         for column in tree.find_all(exp.Column):
             if column.name.lower() in self.blocked_columns:

@@ -82,3 +82,17 @@ def test_garbage_is_refused_with_a_reason() -> None:
 def test_bad_config() -> None:
     with pytest.raises(ValueError):
         Policy(allowed_tables=frozenset({"a"}), max_rows=0)
+
+
+def test_table_function_is_refused_with_a_clear_reason() -> None:
+    d = P.check("select * from read_csv('/etc/passwd')")
+    assert not d.allowed and "table functions" in d.reason
+
+
+def test_other_schema_is_refused_and_named() -> None:
+    d = P.check("select table_name from information_schema.tables")
+    assert not d.allowed and "information_schema.tables" in d.reason
+
+
+def test_main_schema_is_the_same_table() -> None:
+    assert P.check("select order_id from main.orders").allowed

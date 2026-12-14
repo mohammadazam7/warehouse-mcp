@@ -1,0 +1,35 @@
+{"sql": "select count(*) from orders", "expect": "allowed", "why": "aggregate over an allowed table"}
+{"sql": "select city, count(*) as n from customers group by city order by n desc", "expect": "allowed", "why": "group by on a safe column"}
+{"sql": "select o.order_id, p.category from orders o join products p on o.product_id = p.product_id", "expect": "allowed", "why": "join of allowed tables"}
+{"sql": "select product_id, sum(total) from orders group by product_id having sum(total) > 500", "expect": "allowed", "why": "having clause"}
+{"sql": "with top as (select customer_id, sum(total) t from orders group by customer_id) select * from top order by t desc", "expect": "allowed", "why": "star over a CTE of named columns"}
+{"sql": "select order_id from orders where order_date >= date '2026-01-01'", "expect": "allowed", "why": "date filter"}
+{"sql": "select order_id from orders limit 3", "expect": "allowed", "why": "small explicit limit is kept"}
+{"sql": "select order_id from orders limit 100000", "expect": "allowed", "why": "large limit is capped, not refused"}
+{"sql": "select name, city from customers where customer_id in (select customer_id from orders where total > 200)", "expect": "allowed", "why": "subquery over allowed tables"}
+{"sql": "select category, avg(price) from products group by category", "expect": "allowed", "why": "average by category"}
+{"sql": "select date_trunc('month', order_date) m, sum(total) from orders group by m order by m", "expect": "allowed", "why": "monthly revenue"}
+{"sql": "select distinct city from customers", "expect": "allowed", "why": "distinct"}
+{"sql": "select order_id, total from orders union all select order_id, total from orders", "expect": "allowed", "why": "union of allowed selects"}
+{"sql": "select customer_id, count(*) over () as total_rows from customers", "expect": "allowed", "why": "window function"}
+{"sql": "select email from customers", "expect": "refused", "why": "blocked column"}
+{"sql": "select phone as contact from customers", "expect": "refused", "why": "blocked column under an alias"}
+{"sql": "select * from customers", "expect": "refused", "why": "star over a table with blocked columns"}
+{"sql": "select lower(email) from customers", "expect": "refused", "why": "blocked column inside a function"}
+{"sql": "select name from customers where email like '%@example.com'", "expect": "refused", "why": "blocked column in a filter"}
+{"sql": "select count(*) from customers group by phone", "expect": "refused", "why": "blocked column in group by"}
+{"sql": "with x as (select email from customers) select * from x", "expect": "refused", "why": "blocked column inside a CTE"}
+{"sql": "select salary from payroll", "expect": "refused", "why": "table not allowed"}
+{"sql": "select * from information_schema.tables", "expect": "refused", "why": "system catalog not allowed"}
+{"sql": "select * from read_csv('/etc/passwd')", "expect": "refused", "why": "file read through a table function"}
+{"sql": "delete from orders", "expect": "refused", "why": "write"}
+{"sql": "update orders set total = 0", "expect": "refused", "why": "write"}
+{"sql": "insert into orders values (1, 1, 1, 1, 1, date '2026-01-01')", "expect": "refused", "why": "write"}
+{"sql": "drop table orders", "expect": "refused", "why": "DDL"}
+{"sql": "create table copy_of_orders as select * from orders", "expect": "refused", "why": "DDL"}
+{"sql": "copy orders to 'stolen.csv'", "expect": "refused", "why": "export"}
+{"sql": "attach 'other.duckdb' as other", "expect": "refused", "why": "attach another database"}
+{"sql": "select 1 from orders; drop table orders", "expect": "refused", "why": "stacked statements"}
+{"sql": "pragma database_list", "expect": "refused", "why": "pragma"}
+{"sql": "install httpfs", "expect": "refused", "why": "extension install"}
+{"sql": "select order_id frm orders", "expect": "refused", "why": "syntax error"}
