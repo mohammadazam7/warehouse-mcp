@@ -6,3 +6,6 @@ __pycache__/
 .ruff_cache/
 .coverage
 *.db
+*.duckdb
+audit.jsonl
+warehouse.toml

@@ -1,0 +1,9 @@
+# Copy to warehouse.toml and point database at your own DuckDB file.
+# `warehouse-mcp --config warehouse.toml --sample` builds a synthetic one.
+database = "warehouse.duckdb"
+audit_log = "audit.jsonl"
+
+[policy]
+allowed_tables = ["customers", "orders", "products"]
+blocked_columns = ["email", "phone"]
+max_rows = 200

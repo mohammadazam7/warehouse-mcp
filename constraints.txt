@@ -1,0 +1,2 @@
+# opentelemetry-api 1.46 broke instrumentation in other projects; hold it back until verified.
+opentelemetry-api<1.46
