@@ -8,7 +8,9 @@ your own DuckDB file to use it on real data.
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import duckdb
@@ -85,11 +87,45 @@ class QueryResult:
     rows: tuple[tuple[object, ...], ...] = ()
 
 
+def _today() -> date:
+    return datetime.now(UTC).date()
+
+
 class Warehouse:
-    def __init__(self, path: Path, policy: Policy, audit: AuditLog) -> None:
+    """Read-only access through the policy.
+
+    daily_row_budget, when set, caps how many rows one agent may receive per UTC day.
+    max_rows bounds a single answer; the budget stops an agent from paging through a
+    whole table one capped query at a time.
+    """
+
+    def __init__(
+        self,
+        path: Path,
+        policy: Policy,
+        audit: AuditLog,
+        daily_row_budget: int | None = None,
+        today: Callable[[], date] = _today,
+    ) -> None:
+        if daily_row_budget is not None and daily_row_budget < 1:
+            raise ValueError("daily_row_budget must be at least 1")
         self.policy = policy
         self.audit = audit
+        self.daily_row_budget = daily_row_budget
+        self._today = today
+        self._rows_today: dict[str, int] = {}
+        self._day = today()
         self._con = duckdb.connect(str(path), read_only=True)
+
+    def rows_used(self, agent: str) -> int:
+        self._roll_day()
+        return self._rows_today.get(agent, 0)
+
+    def _roll_day(self) -> None:
+        today = self._today()
+        if today != self._day:
+            self._day = today
+            self._rows_today.clear()
 
     def close(self) -> None:
         self._con.close()
@@ -114,13 +150,25 @@ class Warehouse:
         if not decision.allowed or decision.sql is None:
             self.audit.record(agent, sql, allowed=False, reason=decision.reason, rows=0)
             return QueryResult(False, decision.reason)
+        remaining = None
+        if self.daily_row_budget is not None:
+            remaining = self.daily_row_budget - self.rows_used(agent)
+            if remaining <= 0:
+                reason = (
+                    f"daily row budget of {self.daily_row_budget} used; it resets at midnight UTC"
+                )
+                self.audit.record(agent, sql, allowed=False, reason=reason, rows=0)
+                return QueryResult(False, reason)
         try:
             cur = self._con.execute(decision.sql)
             columns = tuple(d[0] for d in cur.description)
-            rows = tuple(tuple(r) for r in cur.fetchall())
+            fetched = cur.fetchall() if remaining is None else cur.fetchmany(remaining)
+            rows = tuple(tuple(r) for r in fetched)
         except duckdb.Error as err:
             reason = f"query failed: {err}"
             self.audit.record(agent, sql, allowed=False, reason=reason, rows=0)
             return QueryResult(False, reason)
+        if self.daily_row_budget is not None:
+            self._rows_today[agent] = self.rows_used(agent) + len(rows)
         self.audit.record(agent, sql, allowed=True, reason="ok", rows=len(rows))
         return QueryResult(True, "ok", columns, rows)

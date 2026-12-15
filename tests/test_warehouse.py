@@ -96,3 +96,46 @@ def test_sample_is_deterministic(tmp_path: Path) -> None:
     assert (
         duckdb.connect(str(a)).execute(q).fetchone() == duckdb.connect(str(b)).execute(q).fetchone()
     )
+
+
+class Day:
+    def __init__(self) -> None:
+        self.d = __import__("datetime").date(2026, 12, 15)
+
+    def __call__(self):  # type: ignore[no-untyped-def]
+        return self.d
+
+
+def test_daily_row_budget_trims_then_refuses(db: Path, tmp_path: Path) -> None:
+    w = Warehouse(db, POLICY, AuditLog(tmp_path / "a.jsonl"), daily_row_budget=70)
+    first = w.query("select order_id from orders", agent="a")  # 50, the max_rows cap
+    second = w.query("select order_id from orders", agent="a")  # only 20 left
+    third = w.query("select order_id from orders", agent="a")
+    assert (len(first.rows), len(second.rows)) == (50, 20)
+    assert not third.allowed and "daily row budget of 70" in third.reason
+    assert w.rows_used("a") == 70
+    w.close()
+
+
+def test_budget_is_per_agent_and_resets_next_day(db: Path, tmp_path: Path) -> None:
+    day = Day()
+    w = Warehouse(db, POLICY, AuditLog(tmp_path / "a.jsonl"), daily_row_budget=10, today=day)
+    w.query("select order_id from orders", agent="a")
+    assert not w.query("select order_id from orders", agent="a").allowed
+    assert len(w.query("select order_id from orders", agent="b").rows) == 10
+    day.d = day.d.replace(day=16)
+    assert w.rows_used("a") == 0
+    assert w.query("select order_id from orders", agent="a").allowed
+    w.close()
+
+
+def test_refused_queries_do_not_use_budget(db: Path, tmp_path: Path) -> None:
+    w = Warehouse(db, POLICY, AuditLog(tmp_path / "a.jsonl"), daily_row_budget=5)
+    w.query("select email from customers", agent="a")
+    assert w.rows_used("a") == 0
+    w.close()
+
+
+def test_bad_budget(db: Path, tmp_path: Path) -> None:
+    with pytest.raises(ValueError):
+        Warehouse(db, POLICY, AuditLog(tmp_path / "a.jsonl"), daily_row_budget=0)
