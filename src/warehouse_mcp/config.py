@@ -9,6 +9,7 @@ Example::
     allowed_tables = ["customers", "orders", "products"]
     blocked_columns = ["email", "phone"]
     max_rows = 200
+    daily_row_budget = 5000   # optional: rows one agent may receive per UTC day
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ class Config:
     database: Path
     audit_log: Path
     policy: Policy
+    daily_row_budget: int | None = None
 
 
 def load(path: Path) -> Config:
@@ -42,8 +44,14 @@ def load(path: Path) -> Config:
         blocked_columns=frozenset(c.lower() for c in raw.get("blocked_columns", [])),
         max_rows=int(raw.get("max_rows", 200)),
     )
+    budget = raw.get("daily_row_budget")
+    if budget is not None and (
+        isinstance(budget, bool) or not isinstance(budget, int) or budget < 1
+    ):
+        raise ValueError(f"{path}: daily_row_budget must be a whole number of at least 1")
     return Config(
         database=base / data.get("database", "warehouse.duckdb"),
         audit_log=base / data.get("audit_log", "audit.jsonl"),
         policy=policy,
+        daily_row_budget=budget,
     )

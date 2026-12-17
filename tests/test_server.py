@@ -77,3 +77,19 @@ def test_config_rejects_missing_or_empty_tables(tmp_path: Path, text: str) -> No
     f.write_text(text)
     with pytest.raises(ValueError):
         load(f)
+
+
+def test_config_reads_daily_row_budget(tmp_path: Path) -> None:
+    f = tmp_path / "w.toml"
+    f.write_text('[policy]\nallowed_tables = ["orders"]\ndaily_row_budget = 300\n')
+    assert load(f).daily_row_budget == 300
+    f.write_text('[policy]\nallowed_tables = ["orders"]\n')
+    assert load(f).daily_row_budget is None
+
+
+@pytest.mark.parametrize("value", ["0", "-5", '"many"', "true"])
+def test_config_rejects_bad_budget(tmp_path: Path, value: str) -> None:
+    f = tmp_path / "w.toml"
+    f.write_text(f'[policy]\nallowed_tables = ["orders"]\ndaily_row_budget = {value}\n')
+    with pytest.raises(ValueError, match="daily_row_budget"):
+        load(f)

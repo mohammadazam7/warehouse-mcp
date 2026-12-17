@@ -29,7 +29,7 @@ The server speaks MCP over stdio and offers three tools:
   reason it was refused so the agent can rewrite the query
 
 `max_rows` bounds one answer, but an agent could still page through a whole table
-one capped query at a time. Pass `daily_row_budget` to `Warehouse` to cap the rows
+one capped query at a time. Set `daily_row_budget` under `[policy]` in the config (or pass it to `Warehouse`) to cap the rows
 each agent may receive per UTC day; the last query is trimmed to what is left, the
 next is refused with the reason, and refused queries use none of the budget.
 

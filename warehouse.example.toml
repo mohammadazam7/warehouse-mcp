@@ -7,3 +7,5 @@ audit_log = "audit.jsonl"
 allowed_tables = ["customers", "orders", "products"]
 blocked_columns = ["email", "phone"]
 max_rows = 200
+# Rows one agent may receive per UTC day; remove the line for no limit.
+daily_row_budget = 5000

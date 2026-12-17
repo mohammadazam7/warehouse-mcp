@@ -72,7 +72,9 @@ def main(argv: list[str] | None = None) -> None:
     cfg = load(args.config)
     if args.sample and not cfg.database.exists():
         build_sample(cfg.database)
-    warehouse = Warehouse(cfg.database, cfg.policy, AuditLog(cfg.audit_log))
+    warehouse = Warehouse(
+        cfg.database, cfg.policy, AuditLog(cfg.audit_log), daily_row_budget=cfg.daily_row_budget
+    )
     try:
         build_server(warehouse).run("stdio")
     finally:
