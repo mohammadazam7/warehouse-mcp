@@ -42,6 +42,29 @@ warehouse-mcp-audit audit.jsonl
 It prints how many queries were allowed and refused, the rows returned, and
 the refusal reasons by count.
 
+## An example session
+
+What an agent sees, step by step, against the synthetic sample (`--sample`)
+with `email` and `phone` blocked. The calls and answers below are checked by
+`tests/test_session.py`.
+
+1. `list_tables()` returns `["customers", "orders", "products"]`.
+2. `describe_table("customers")` returns `customer_id`, `name`, `city` and
+   `signup_date`; the blocked `email` and `phone` columns are not listed.
+3. The agent asks for names and emails anyway:
+   `run_query("select name, email from customers")` returns
+   `{"allowed": false, "reason": "column 'email' is blocked"}`.
+4. It rewrites the question around what it may see:
+
+   ```sql
+   select c.city, round(sum(o.total), 2) as revenue
+   from orders o join customers c on o.customer_id = c.customer_id
+   group by c.city order by revenue desc limit 3
+   ```
+
+   and gets Calgary 34726.98, Vancouver 32828.32 and Toronto 29882.80
+   (invented sample data).
+
 ## Allow and refuse suite
 
 `tests/cases.jsonl` holds 35 labelled queries of the kind an agent sends,
